@@ -1,0 +1,10 @@
+{
+  "name": "tesserae",
+  "title": "Tesserae Dashboard",
+  "mount": "settings",
+  "description": "Your Tesserae dashboard as the sleep screen, fetched each time the reader sleeps.",
+  "author": "Kayden D'Mello",
+  "version": "0.1.0",
+  "compatibility": { "firmware_family": "crosspoint", "plugin_api_min": 1 },
+  "files": ["manifest.json", "device.json", "plugin.js", "README.md"]
+}

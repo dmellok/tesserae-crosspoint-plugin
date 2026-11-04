@@ -1,0 +1,35 @@
+{
+  "title": "Tesserae Dashboard",
+  "description": "Your Tesserae dashboard as the sleep screen. Pick a dashboard here.",
+  "token": { "file": "token.json", "path": "token" },
+  "config": { "file": "config.json" },
+  "browse": {
+    "url": "{cfg.server}/api/v1/device/{cfg.device_id}/frames.json",
+    "headers": { "Authorization": "Bearer {token}" },
+    "items": "items",
+    "fields": { "title": "title", "author": "subtitle", "id": "id", "url": "url" },
+    "page_size": 8
+  },
+  "download": {
+    "url": "{url}",
+    "filename": "sleep.bmp"
+  },
+  "events": {
+    "sleep.enter": {
+      "download": {
+        "url": "{cfg.server}/api/v1/device/{cfg.device_id}/frame.bmp",
+        "headers": { "Authorization": "Bearer {token}" },
+        "dest": "/sleep.bmp"
+      }
+    },
+    "reader.exit": {
+      "request": {
+        "method": "POST",
+        "url": "{cfg.server}/api/v1/device/{cfg.device_id}/status",
+        "headers": { "Authorization": "Bearer {token}", "Content-Type": "application/json" },
+        "body": "{\"fw_version\":\"{cfg.fw_version}\",\"model\":\"{cfg.model}\"}"
+      },
+      "connect": true
+    }
+  }
+}

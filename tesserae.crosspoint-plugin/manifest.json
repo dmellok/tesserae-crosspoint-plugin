@@ -6,5 +6,5 @@
   "author": "Kayden D'Mello",
   "version": "0.1.0",
   "compatibility": { "firmware_family": "crosspoint", "plugin_api_min": 1 },
-  "files": ["manifest.json", "device.json", "plugin.js", "README.md"]
+  "files": ["manifest.json", "device.json", "plugin.js", "README.md", "DETAILS.md"]
 }

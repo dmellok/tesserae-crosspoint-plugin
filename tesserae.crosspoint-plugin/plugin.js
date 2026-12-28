@@ -24,8 +24,20 @@ CrossPoint.registerPlugin(async (container, api) => {
 				<select id="ts-model">
 					<option value="X4">Xteink X4 (480 × 800)</option>
 					<option value="X3">Xteink X3 (528 × 792)</option>
+					<option value="custom">Custom size</option>
 				</select>
 			</span>
+		</div>
+		<div id="ts-custom" hidden>
+			<div class="setting-row">
+				<label for="ts-width" class="setting-name">Width (px)</label>
+				<input id="ts-width" type="number" min="1" step="1" placeholder="684">
+			</div>
+			<div class="setting-row">
+				<label for="ts-height" class="setting-name">Height (px)</label>
+				<input id="ts-height" type="number" min="1" step="1" placeholder="1216">
+			</div>
+			<p>Enter the sleep image size before registering a new reader. Pairing again keeps existing server settings.</p>
 		</div>
 		<div class="setting-row">
 			<button class="btn-small btn-add" id="ts-pair" type="button">Pair</button>
@@ -118,11 +130,31 @@ CrossPoint.registerPlugin(async (container, api) => {
 		}
 	}
 
-	async function saveConfig(identity, server) {
+	function showSizeInputs() {
+		$('ts-custom').hidden = modelSelect.value !== 'custom';
+	}
+
+	function selectedPanel() {
+		const model = modelSelect.value;
+		const [panel_w, panel_h] = model === 'custom'
+			? [$('ts-width').valueAsNumber, $('ts-height').valueAsNumber]
+			: PANELS[model];
+		if (![panel_w, panel_h].every(n => Number.isSafeInteger(n) && n > 0)) {
+			throw new Error('Enter a positive whole number for each dimension.');
+		}
+		// A 4-bit BMP has a 118-byte header and palette, and rows padded to
+		// four bytes. Stay inside the sleep event download limit.
+		if (118 + 4 * Math.ceil(panel_w / 8) * panel_h >= 1_000_000) {
+			throw new Error('The sleep image must be smaller than 1 MB. Choose a smaller size.');
+		}
+		return { model, panel_w, panel_h };
+	}
+
+	async function saveConfig(identity, server, panel) {
 		config = {
 			server,
 			device_id: identity.deviceId,
-			model: modelSelect.value,
+			...panel,
 			fw_version: identity.fwVersion,
 		};
 		await writeJson(configPath, config);
@@ -138,13 +170,12 @@ CrossPoint.registerPlugin(async (container, api) => {
 		pollTimer = null;
 	}
 
-	function discoverBody(identity) {
-		const [w, h] = PANELS[modelSelect.value] || PANELS.X4;
+	function discoverBody(identity, panel) {
 		return JSON.stringify({
 			device_id: identity.deviceId,
 			kind: KIND,
-			panel_w: w,
-			panel_h: h,
+			panel_w: panel.panel_w,
+			panel_h: panel.panel_h,
 			fw_version: identity.fwVersion,
 			mac: identity.mac,
 		});
@@ -160,9 +191,10 @@ CrossPoint.registerPlugin(async (container, api) => {
 		serverInput.value = server;
 		pairButton.disabled = true;
 		try {
+			const panel = selectedPanel();
 			const identity = await deviceIdentity();
 			if (server !== config.server) await saveToken('');
-			await saveConfig(identity, server);
+			await saveConfig(identity, server, panel);
 			const started = Date.now();
 			const attempt = async () => {
 				let response;
@@ -171,7 +203,7 @@ CrossPoint.registerPlugin(async (container, api) => {
 						'POST',
 						server + '/api/v1/device/discover',
 						{ 'Content-Type': 'application/json' },
-						discoverBody(identity),
+						discoverBody(identity, panel),
 					);
 				} catch (error) {
 					setStatus('Could not reach ' + server + ': ' + error.message);
@@ -217,13 +249,14 @@ CrossPoint.registerPlugin(async (container, api) => {
 		serverInput.value = server;
 		codePairButton.disabled = true;
 		try {
+			const panel = selectedPanel();
 			const identity = await deviceIdentity();
-			await saveConfig(identity, server);
+			await saveConfig(identity, server, panel);
 			const response = await api.relay(
 				'POST',
 				server + '/api/v1/device/register',
 				{ 'Content-Type': 'application/json', 'X-Pairing-Code': code },
-				discoverBody(identity),
+				discoverBody(identity, panel),
 			);
 			const data = JSON.parse(response.body || '{}');
 			if (response.status >= 200 && response.status < 300 && data.device_token) {
@@ -278,7 +311,12 @@ CrossPoint.registerPlugin(async (container, api) => {
 	config = (await readJson(configPath)) || {};
 	token = ((await readJson(tokenPath)) || {}).token || '';
 	serverInput.value = config.server || '';
-	if (config.model && PANELS[config.model]) {
+	modelSelect.addEventListener('change', showSizeInputs);
+	if (config.model === 'custom') {
+		modelSelect.value = 'custom';
+		$('ts-width').value = config.panel_w || '';
+		$('ts-height').value = config.panel_h || '';
+	} else if (config.model && PANELS[config.model]) {
 		modelSelect.value = config.model;
 	} else {
 		try {
@@ -287,5 +325,6 @@ CrossPoint.registerPlugin(async (container, api) => {
 			// Older firmware without a plugin device id; Pair reports it.
 		}
 	}
+	showSizeInputs();
 	render();
 });

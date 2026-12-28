@@ -6,7 +6,7 @@ SETUP
 
 1. Settings > Connectivity > Plugins: Enabled.
 2. Open the reader's web page (File Transfer), go to Plugins, and find Tesserae Dashboard.
-3. Enter your Tesserae server URL and press Pair.
+3. Enter your Tesserae server URL. For other screen sizes choose Reader → Custom size and enter the sleep image width and height in pixels before pressing Pair. Existing server registrations keep their dimensions.
 4. In Tesserae, open Settings > Devices and press Register on the new reader. The web page finishes pairing by itself. You can also pair with a 6-digit code from Tesserae instead.
 5. Settings > Display > Sleep Screen: Custom.
 

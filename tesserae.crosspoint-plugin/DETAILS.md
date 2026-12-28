@@ -8,7 +8,7 @@ Tesserae is a self-hosted server that composes dashboards for e-paper screens: w
 
 - Turn plugins on: Settings, Connectivity, Plugins, Enabled.
 - Open the reader's web page (File Transfer), go to Plugins and find Tesserae Dashboard.
-- Enter your Tesserae server address and press Pair.
+- Enter your Tesserae server address. For other screen sizes choose Reader → Custom size and enter the sleep image width and height in pixels before pressing Pair. Existing server registrations keep their dimensions.
 - In Tesserae, open Settings, Devices and press Register on the new reader. The web page finishes pairing by itself. A 6-digit code from Tesserae works too.
 - Set the sleep screen to Custom: Settings, Display, Sleep Screen.
 
